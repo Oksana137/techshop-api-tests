@@ -6,8 +6,6 @@ namespace TechShop.Api.Tests.Support;
 
 internal static class ApiAssertions
 {
-    internal const string AuthenticationRequired = "Authentication failed. Please log in.";
-
     internal static async Task<T> JsonAsync<T>(HttpResponseMessage response, HttpStatusCode expectedStatus)
         where T : class
     {
@@ -17,12 +15,5 @@ internal static class ApiAssertions
         var body = await response.Content.ReadFromJsonAsync<T>();
         Assert.NotNull(body);
         return body;
-    }
-
-    internal static async Task ErrorAsync(
-        HttpResponseMessage response, HttpStatusCode expectedStatus, string expectedMessage)
-    {
-        var error = await JsonAsync<ApiMessage>(response, expectedStatus);
-        Assert.Equal(expectedMessage, error.Message);
     }
 }

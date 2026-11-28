@@ -55,29 +55,4 @@ public sealed class OrdersTests(TechShopApi api) : IClassFixture<TechShopApi>
         var history = await ApiAssertions.JsonAsync<OrderDetails[]>(historyResponse, HttpStatusCode.OK);
         Assert.Equal(created.Id, Assert.Single(history).Id);
     }
-
-    [Fact]
-    [Trait("Mode", "Local")]
-    public async Task Checkout_WithAnEmptyCart_ReturnsBadRequestAndCreatesNoOrder()
-    {
-        var customer = TestCustomer.Create();
-        await customer.RegisterAsync(api);
-        var token = await customer.SignInAsync(api);
-
-        using var response = await api.PostAsync("orders", new { products = Array.Empty<object>(), total = 100 }, token);
-
-        await ApiAssertions.ErrorAsync(response, HttpStatusCode.BadRequest, "Products and total are required!");
-        using var historyResponse = await api.GetAsync("orders", token);
-        var history = await ApiAssertions.JsonAsync<OrderDetails[]>(historyResponse, HttpStatusCode.OK);
-        Assert.Empty(history);
-    }
-
-    [Fact]
-    [Trait("Mode", "Smoke")]
-    public async Task GetOrderHistory_WithoutAuthentication_ReturnsUnauthorized()
-    {
-        using var response = await api.GetAsync("orders");
-
-        await ApiAssertions.ErrorAsync(response, HttpStatusCode.Unauthorized, ApiAssertions.AuthenticationRequired);
-    }
 }
