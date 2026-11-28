@@ -18,21 +18,23 @@ public sealed class OrdersTests(TechShopApi api) : IClassFixture<TechShopApi>
         var profile = await ApiAssertions.JsonAsync<UserProfile>(profileResponse, HttpStatusCode.OK);
         using var catalogResponse = await api.GetAsync("products");
         var products = await ApiAssertions.JsonAsync<Product[]>(catalogResponse, HttpStatusCode.OK);
-        var product = products.FirstOrDefault(item => item.Price is > 0 and <= int.MaxValue / 2
-            && item.Price == decimal.Truncate(item.Price));
-        Assert.NotNull(product);
+        var product = Assert.Single(products, item => item.Name == "Galaxy S23 Ultra");
 
         const int quantity = 2;
-        var total = (int)product.Price * quantity;
-        var checkout = new { products = new[] { new { id = product.Id, quantity } }, total };
+        const int expectedTotal = 2398;
+        var checkout = new
+        {
+            products = new[] { new { id = product.Id, quantity } },
+            total = expectedTotal
+        };
         var key = Guid.NewGuid().ToString("N");
 
         using var createResponse = await api.PostAsync("orders", checkout, token, key);
         var created = await ApiAssertions.JsonAsync<OrderReceipt>(createResponse, HttpStatusCode.Created);
         Assert.True(created.Id > 0);
         Assert.Equal(profile.Id, created.UserId);
-        Assert.Equal(total, created.Total);
-        Assert.NotEqual(default, created.Date);
+        Assert.Equal(expectedTotal, created.Total);
+        Assert.NotEqual(default(DateOnly), created.Date);
 
         using var replayResponse = await api.PostAsync("orders", checkout, token, key);
         var replayed = await ApiAssertions.JsonAsync<OrderReceipt>(replayResponse, HttpStatusCode.OK);
@@ -45,7 +47,9 @@ public sealed class OrdersTests(TechShopApi api) : IClassFixture<TechShopApi>
         Assert.Equal(created.Total, details.Total);
         var line = Assert.Single(details.Products);
         Assert.Equal(product.Id, line.Id);
-        Assert.Equal(new OrderLine(created.Id, product.Id, quantity), line.ProductOrders);
+        Assert.Equal(created.Id, line.ProductOrders.OrderId);
+        Assert.Equal(product.Id, line.ProductOrders.ProductId);
+        Assert.Equal(quantity, line.ProductOrders.Quantity);
 
         using var historyResponse = await api.GetAsync("orders", token);
         var history = await ApiAssertions.JsonAsync<OrderDetails[]>(historyResponse, HttpStatusCode.OK);

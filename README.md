@@ -33,7 +33,7 @@ For a seeded backend you already have running locally, use `TECHSHOP_API_URL=htt
 | Suite | What it checks |
 | --- | --- |
 | [Products](tests/TechShop.Api.Tests/Suites/ProductsTests.cs) | Catalog fields, matching product details, and `404` for non-positive IDs |
-| [Categories](tests/TechShop.Api.Tests/Suites/CategoriesTests.cs) | List and detail consistency, and `404` for an absent category |
+| [Categories](tests/TechShop.Api.Tests/Suites/CategoriesTests.cs) | List and detail consistency, and `404` for category ID `0` |
 | [ProductsByCategory](tests/TechShop.Api.Tests/Suites/ProductsByCategoryTests.cs) | Exact set of product IDs returned by the category filter |
 | [Auth](tests/TechShop.Api.Tests/Suites/AuthTests.cs) | Registration, login, current profile, duplicate email, and missing credentials |
 | [Orders](tests/TechShop.Api.Tests/Suites/OrdersTests.cs) | A repeated checkout creates one order, order details include the submitted quantity, and an empty cart creates no order |

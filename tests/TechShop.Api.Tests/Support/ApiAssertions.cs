@@ -11,9 +11,7 @@ internal static class ApiAssertions
     internal static async Task<T> JsonAsync<T>(HttpResponseMessage response, HttpStatusCode expectedStatus)
         where T : class
     {
-        Assert.True(response.StatusCode == expectedStatus,
-            $"{response.RequestMessage?.Method} {response.RequestMessage?.RequestUri?.AbsolutePath}: "
-            + $"expected HTTP {(int)expectedStatus}, got {(int)response.StatusCode}.");
+        Assert.Equal(expectedStatus, response.StatusCode);
         Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
 
         var body = await response.Content.ReadFromJsonAsync<T>();

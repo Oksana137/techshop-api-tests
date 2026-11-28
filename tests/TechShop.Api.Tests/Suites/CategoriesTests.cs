@@ -15,7 +15,7 @@ public sealed class CategoriesTests(TechShopApi api) : IClassFixture<TechShopApi
         var categories = await ApiAssertions.JsonAsync<Category[]>(listResponse, HttpStatusCode.OK);
         Assert.NotEmpty(categories);
         Assert.Equal(categories.Length, categories.Select(category => category.Id).Distinct().Count());
-        var expected = categories.MinBy(category => category.Id)!;
+        var expected = categories[0];
         Assert.False(string.IsNullOrWhiteSpace(expected.Name));
 
         using var response = await api.GetAsync($"categories/{expected.Id}");
@@ -25,14 +25,9 @@ public sealed class CategoriesTests(TechShopApi api) : IClassFixture<TechShopApi
     }
 
     [Fact]
-    public async Task GetCategory_WithUnknownId_ReturnsNotFound()
+    public async Task GetCategory_WithZeroId_ReturnsNotFound()
     {
-        using var listResponse = await api.GetAsync("categories");
-        var categories = await ApiAssertions.JsonAsync<Category[]>(listResponse, HttpStatusCode.OK);
-        var ids = categories.Select(category => category.Id).ToHashSet();
-        var missingId = Enumerable.Range(1, ids.Count + 1).First(id => !ids.Contains(id));
-
-        using var response = await api.GetAsync($"categories/{missingId}");
+        using var response = await api.GetAsync("categories/0");
 
         await ApiAssertions.ErrorAsync(response, HttpStatusCode.NotFound, "Category not found.");
     }

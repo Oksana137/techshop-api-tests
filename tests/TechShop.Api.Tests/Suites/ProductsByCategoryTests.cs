@@ -13,20 +13,26 @@ public sealed class ProductsByCategoryTests(TechShopApi api) : IClassFixture<Tec
     {
         using var listResponse = await api.GetAsync("products");
         var catalog = await ApiAssertions.JsonAsync<Product[]>(listResponse, HttpStatusCode.OK);
-        var groups = catalog.GroupBy(product => product.CategoryId).OrderBy(group => group.Key).ToArray();
-        Assert.True(groups.Length >= 2, "The seeded catalog must contain products in at least two categories.");
-        var selected = groups[0];
-        var expectedIds = selected.Select(product => product.Id).Order().ToArray();
+        Assert.NotEmpty(catalog);
+        var categoryId = catalog[0].CategoryId;
+        Assert.Contains(catalog, product => product.CategoryId != categoryId);
 
-        using var response = await api.GetAsync($"products/category/{selected.Key}");
+        var expectedIds = catalog
+            .Where(product => product.CategoryId == categoryId)
+            .Select(product => product.Id)
+            .Order()
+            .ToArray();
 
+        using var response = await api.GetAsync($"products/category/{categoryId}");
         var products = await ApiAssertions.JsonAsync<Product[]>(response, HttpStatusCode.OK);
-        Assert.Equal(expectedIds, products.Select(product => product.Id).Order());
-        Assert.All(products, product =>
+        var actualIds = products.Select(product => product.Id).Order().ToArray();
+
+        Assert.Equal(expectedIds, actualIds);
+        foreach (var product in products)
         {
-            Assert.Equal(selected.Key, product.CategoryId);
+            Assert.Equal(categoryId, product.CategoryId);
             Assert.NotNull(product.Category);
-            Assert.Equal(selected.Key, product.Category.Id);
-        });
+            Assert.Equal(categoryId, product.Category.Id);
+        }
     }
 }

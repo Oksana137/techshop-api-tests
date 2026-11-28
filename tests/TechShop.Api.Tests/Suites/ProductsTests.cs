@@ -35,7 +35,7 @@ public sealed class ProductsTests(TechShopApi api) : IClassFixture<TechShopApi>
         using var listResponse = await api.GetAsync("products");
         var products = await ApiAssertions.JsonAsync<Product[]>(listResponse, HttpStatusCode.OK);
         Assert.NotEmpty(products);
-        var expected = products.MinBy(product => product.Id)!;
+        var expected = products[0];
 
         using var response = await api.GetAsync($"products/{expected.Id}");
 
