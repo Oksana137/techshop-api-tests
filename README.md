@@ -1,26 +1,42 @@
-# Shipping Quotes API Tests
+# TechShop API Tests
 
-Three functional test cases for an ASP.NET Core API on .NET 10, using C# and xUnit. The tests send JSON requests to `POST /api/shipping-quotes` through `HttpClient`. `WebApplicationFactory` starts the application in-process, so the only prerequisite is the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
+Functional HTTP tests in C# with .NET 10 and xUnit. The tests exercise the Express and PostgreSQL backend of [TechShop](https://github.com/Oksana137/final-project) through `HttpClient`.
 
-## Run the tests
+## Run on Render
+
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), then run these commands from a terminal with Git:
 
 ```sh
-git clone https://github.com/Oksana137/shipping-quotes-api-tests.git
-cd shipping-quotes-api-tests
-dotnet test --configuration Release
+git clone https://github.com/Oksana137/techshop-api-tests.git
+cd techshop-api-tests
+TECHSHOP_API_URL=https://final-project-1tn9.onrender.com \
+  dotnet test --configuration Release --filter 'Mode=Smoke'
 ```
+
+The smoke tests read the catalog and check that unauthenticated requests to protected endpoints return `401`. They require no account.
+
+## Run the full suite locally
+
+From the repository root, run `./scripts/test-local.sh`. The script needs the .NET 10 SDK, Bash, Git, curl, Node.js with npm, and PostgreSQL server tools on `PATH` (`initdb`, `pg_ctl`, `createdb`). It was verified with Node.js 20 and PostgreSQL 15. On macOS with Homebrew PostgreSQL 15, add the tools to your path with:
+
+```sh
+export PATH="$(brew --prefix postgresql@15)/bin:$PATH"
+./scripts/test-local.sh
+```
+
+The script checks out the same TechShop revision used for the OpenAPI contract, starts a temporary PostgreSQL instance, seeds the demo catalog, and runs the real backend on a free local port. It shuts down the backend and database and removes the temporary checkout on exit. Each scenario that needs an account creates its own test customer.
+
+For a seeded backend you already have running locally, use `TECHSHOP_API_URL=http://localhost:3000 dotnet test --configuration Release`. This uses that backend's database, so use a disposable one for the tests that create accounts and orders. Select one suite with `./scripts/test-local.sh --filter 'Suite=Orders'`.
 
 ## Files to review
 
-- [ShippingQuoteTests.cs](tests/ShippingQuotes.Api.Tests/ShippingQuoteTests.cs) contains the HTTP requests, test data, and assertions.
-- [Program.cs](src/ShippingQuotes.Api/Program.cs) defines the endpoint and its shipping and validation rules.
+| Suite | What it checks |
+| --- | --- |
+| [Products](tests/TechShop.Api.Tests/Suites/ProductsTests.cs) | Catalog fields, matching product details, and `404` for non-positive IDs |
+| [Categories](tests/TechShop.Api.Tests/Suites/CategoriesTests.cs) | List and detail consistency, and `404` for an absent category |
+| [ProductsByCategory](tests/TechShop.Api.Tests/Suites/ProductsByCategoryTests.cs) | Exact set of product IDs returned by the category filter |
+| [Auth](tests/TechShop.Api.Tests/Suites/AuthTests.cs) | Registration, login, current profile, duplicate email, and missing credentials |
+| [Orders](tests/TechShop.Api.Tests/Suites/OrdersTests.cs) | A repeated checkout creates one order, order details include the submitted quantity, and an empty cart creates no order |
+| [Users](tests/TechShop.Api.Tests/Suites/UsersTests.cs) | The user list requires administrator access |
 
-## Test cases
-
-Standard shipping costs UAH 80. Shipping is free for subtotals of UAH 1,000 or more.
-
-| Subtotal (UAH) | Expected status | Expected response |
-| ---: | --- | --- |
-| 999.99 | `200 OK` | Subtotal 999.99, shipping fee 80.00, total 1,079.99, currency UAH |
-| 1,000.00 | `200 OK` | Subtotal 1,000.00, shipping fee 0.00, total 1,000.00, currency UAH |
-| 0.00 | `400 Bad Request` | `application/problem+json` with a validation error for `subtotal` |
+The [OpenAPI 3.1 specification](docs/openapi.yaml) describes the request and response shapes for the 24 JSON operations and the image routes. It covers more routes than the automated suite, including administrator write operations. The shared [HTTP client](tests/TechShop.Api.Tests/Support/TechShopApi.cs) supplies the API URL and the raw JWT header. [API assertions](tests/TechShop.Api.Tests/Support/ApiAssertions.cs) check HTTP status, content type, and error messages. Each suite asserts its own expected response values.
