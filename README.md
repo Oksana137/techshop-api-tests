@@ -4,7 +4,7 @@ Functional HTTP tests in C# with .NET 10 and xUnit. The tests exercise the Expre
 
 ## Run on Render
 
-Install the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), then run these commands from a terminal with Git:
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) and use a GitHub account with access to this repository. Then run:
 
 ```sh
 git clone https://github.com/Oksana137/techshop-api-tests.git
