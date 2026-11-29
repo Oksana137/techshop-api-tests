@@ -4,8 +4,6 @@ using Xunit;
 
 namespace TechShop.Api.Tests.Suites;
 
-[Trait("Mode", "Smoke")]
-[Trait("Suite", "ProductsByCategory")]
 public sealed class ProductsByCategoryTests(TechShopApi api) : IClassFixture<TechShopApi>
 {
     [Fact]

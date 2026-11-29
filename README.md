@@ -1,40 +1,21 @@
-# TechShop API Tests
+# TechShop Automated Tests
 
-Three functional API tests in C# with .NET 10 and xUnit. The tests send HTTP requests to the [TechShop backend](https://github.com/Oksana137/final-project).
+Three C# tests for the deployed TechShop application on Render. The project uses xUnit for all tests and Selenium for the browser test.
 
-## Tests to review
+## Run the tests
 
-| File | Expected result |
-| --- | --- |
-| [ProductsByCategoryTests.cs](tests/TechShop.Api.Tests/Suites/ProductsByCategoryTests.cs) | The category filter returns exactly the matching products. |
-| [OrdersTests.cs](tests/TechShop.Api.Tests/Suites/OrdersTests.cs) | Repeating checkout with the same key returns the original order. Its details match the request, and the order history contains one entry. |
-| [AuthTests.cs](tests/TechShop.Api.Tests/Suites/AuthTests.cs) | Registering the same email twice returns `409 Conflict` and a duplicate-email message. |
-
-## Run the three tests locally
-
-Clone the repository using a GitHub account with access.
+Install the .NET 10 SDK and run this command from the repository root. [Download the .NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 
 ```sh
-git clone https://github.com/Oksana137/techshop-api-tests.git
-cd techshop-api-tests
+dotnet test
 ```
 
-Run `./scripts/test-local.sh` from the repository root. It needs the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), Bash, Git, curl, Node.js with npm, and PostgreSQL tools on `PATH` (`initdb`, `pg_ctl`, `createdb`). The setup was verified with Node.js 20 and PostgreSQL 15. On macOS with Homebrew PostgreSQL 15, add its tools to your path:
+The tests require internet access. Selenium Manager may download Chrome and ChromeDriver on the first run. The cart test opens Chrome in headless mode.
 
-```sh
-export PATH="$(brew --prefix postgresql@15)/bin:$PATH"
-./scripts/test-local.sh
-```
+## Test scenarios
 
-The script starts the TechShop backend and a temporary PostgreSQL database with demo data. It runs all three tests and cleans up on exit. The registration and checkout tests each create a test customer.
+- **Category filter.** Compares the filtered product IDs with the IDs expected from the full catalog. [ProductsByCategoryTests.cs](tests/TechShop.Api.Tests/Suites/ProductsByCategoryTests.cs)
+- **Authentication.** Requests the current user's profile without a token and checks for `401 Unauthorized`. [AuthTests.cs](tests/TechShop.Api.Tests/Suites/AuthTests.cs)
+- **Cart.** Adds a product as a guest and checks its name and quantity in the cart. [CartTests.cs](tests/TechShop.Api.Tests/Suites/CartTests.cs)
 
-## Run the category filter test on Render
-
-This test only reads the catalog. It requires the .NET 10 SDK and no TechShop account.
-
-```sh
-TECHSHOP_API_URL=https://final-project-1tn9.onrender.com \
-  dotnet test --configuration Release --filter 'Mode=Smoke'
-```
-
-The [OpenAPI specification](docs/openapi.yaml) documents the TechShop API. The shared [API assertions](tests/TechShop.Api.Tests/Support/ApiAssertions.cs) check the HTTP status and read the JSON response. Each test checks its own expected values.
+The `Support` folder contains the HTTP client, JSON response models, and shared checks used by the two API tests. The solution file points to the test project so `dotnet test` works from the repository root. [TechShop.slnx](TechShop.slnx)
