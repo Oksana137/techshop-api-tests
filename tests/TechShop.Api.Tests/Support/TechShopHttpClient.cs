@@ -2,11 +2,11 @@ using System.Net.Http.Headers;
 
 namespace TechShop.Api.Tests.Support;
 
-public sealed class TechShopApi : IDisposable
+public sealed class TechShopHttpClient : IDisposable
 {
     private readonly HttpClient client;
 
-    public TechShopApi()
+    public TechShopHttpClient()
     {
         client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
         {

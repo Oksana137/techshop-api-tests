@@ -1,16 +1,21 @@
 using System.Net;
+using System.Net.Http.Json;
 using TechShop.Api.Tests.Support;
 using Xunit;
 
 namespace TechShop.Api.Tests.Suites;
 
-public sealed class ProductsByCategoryTests(TechShopApi api) : IClassFixture<TechShopApi>
+public sealed class ProductsByCategoryTests(TechShopHttpClient api) : IClassFixture<TechShopHttpClient>
 {
     [Fact]
     public async Task ListProductsByCategory_ReturnsExactlyTheMatchingProducts()
     {
         using var listResponse = await api.GetAsync("products");
-        var catalog = await ApiAssertions.JsonAsync<Product[]>(listResponse, HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
+        Assert.Equal("application/json", listResponse.Content.Headers.ContentType?.MediaType);
+
+        var catalog = await listResponse.Content.ReadFromJsonAsync<Product[]>();
+        Assert.NotNull(catalog);
         Assert.NotEmpty(catalog);
         var categoryId = catalog[0].CategoryId;
         Assert.Contains(catalog, product => product.CategoryId != categoryId);
@@ -22,7 +27,11 @@ public sealed class ProductsByCategoryTests(TechShopApi api) : IClassFixture<Tec
             .ToArray();
 
         using var response = await api.GetAsync($"products/category/{categoryId}");
-        var products = await ApiAssertions.JsonAsync<Product[]>(response, HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+
+        var products = await response.Content.ReadFromJsonAsync<Product[]>();
+        Assert.NotNull(products);
         var actualIds = products.Select(product => product.Id).Order().ToArray();
 
         Assert.Equal(expectedIds, actualIds);
@@ -33,4 +42,7 @@ public sealed class ProductsByCategoryTests(TechShopApi api) : IClassFixture<Tec
             Assert.Equal(categoryId, product.Category.Id);
         }
     }
+
+    private sealed record Product(int Id, int CategoryId, Category? Category);
+    private sealed record Category(int Id);
 }

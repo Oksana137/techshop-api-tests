@@ -18,4 +18,6 @@ The tests require internet access. Selenium Manager may download Chrome and Chro
 - **Authentication.** Requests the current user's profile without a token and checks for `401 Unauthorized`. [AuthTests.cs](tests/TechShop.Api.Tests/Suites/AuthTests.cs)
 - **Cart.** Adds a product as a guest and checks its name and quantity in the cart. [CartTests.cs](tests/TechShop.Api.Tests/Suites/CartTests.cs)
 
-The `Support` folder contains the HTTP client, JSON response models, and shared checks used by the two API tests. The solution file points to the test project so `dotnet test` works from the repository root. [TechShop.slnx](TechShop.slnx)
+The two API tests share an HTTP client. Each test contains its own assertions and JSON response types. [TechShopHttpClient.cs](tests/TechShop.Api.Tests/Support/TechShopHttpClient.cs)
+
+The solution file points to the test project so `dotnet test` works from the repository root. [TechShop.slnx](TechShop.slnx)

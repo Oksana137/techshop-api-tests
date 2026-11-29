@@ -20,7 +20,7 @@ public sealed class CartTests
         var productCard = wait.Until(driver => driver.FindElement(By.CssSelector("main article")));
         var productName = productCard.FindElement(By.CssSelector("h2 a")).Text;
 
-        productCard.FindElement(By.XPath(".//button[normalize-space()='Add to Cart']")).Click();
+        productCard.FindElement(By.CssSelector(".product-card-actions > button")).Click();
         browser.FindElement(By.CssSelector("a[href='/cart']")).Click();
 
         var cartRows = By.CssSelector("[aria-label='Cart items'] tbody tr");
