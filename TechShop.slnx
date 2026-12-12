@@ -1,5 +1,5 @@
 <Solution>
   <Folder Name="/tests/">
-    <Project Path="tests/TechShop.Api.Tests/TechShop.Api.Tests.csproj" />
+    <Project Path="tests/TechShop.Tests/TechShop.Tests.csproj" />
   </Folder>
 </Solution>

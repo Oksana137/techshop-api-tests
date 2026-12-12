@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
-using TechShop.Api.Tests.Support;
+using TechShop.Tests.Api.Support;
 using Xunit;
 
-namespace TechShop.Api.Tests.Suites;
+namespace TechShop.Tests.Api;
 
 public sealed class ProductsByCategoryTests(TechShopHttpClient api) : IClassFixture<TechShopHttpClient>
 {

@@ -1,6 +1,6 @@
 using System.Net.Http.Headers;
 
-namespace TechShop.Api.Tests.Support;
+namespace TechShop.Tests.Api.Support;
 
 public sealed class TechShopHttpClient : IDisposable
 {
