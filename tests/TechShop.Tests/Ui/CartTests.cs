@@ -1,53 +1,130 @@
 using OpenQA.Selenium;
-using OpenQA.Selenium.Chrome;
 using OpenQA.Selenium.Support.UI;
+using TechShop.Tests.Ui.Support;
 using Xunit;
 
 namespace TechShop.Tests.Ui;
 
-public sealed class CartTests
+public sealed class CartTests : IClassFixture<CartBrowserFixture>, IDisposable
 {
-    [Fact]
-    public void AddProduct_ShowsTheSelectedProductInTheCart()
-    {
-        var options = new ChromeOptions { PageLoadStrategy = PageLoadStrategy.Eager };
-        options.AddArgument("--headless");
-        options.AddArgument("--window-size=1440,900");
-        using var browser = new ChromeDriver(options);
-        var wait = new WebDriverWait(browser, TimeSpan.FromSeconds(60));
+    private readonly IWebDriver browser;
+    private readonly WebDriverWait wait;
 
+    public CartTests(CartBrowserFixture fixture)
+    {
+        browser = fixture.Browser;
+        wait = new WebDriverWait(browser, TimeSpan.FromSeconds(60));
+        wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException));
         browser.Navigate().GoToUrl("https://final-project-p09q.onrender.com/");
-        var productCards = By.CssSelector("main article");
-        var addButtonInCard = By.CssSelector(".product-card-actions > button");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AddFromCatalog_ShowsTheSelectedProduct(bool useCategory)
+    {
+        WaitForReady(ShopLocators.Catalog.NavigationLink(useCategory)).Click();
+        WaitForReady(ShopLocators.Catalog.NavigationLink(useCategory, current: true));
+        var productName = AddFirstCatalogProduct();
+        OpenCart();
+        AssertCartItems((productName, "1"));
+    }
+
+    [Fact]
+    public void AddFromProductDetails_ThenIncrease_ShowsTwoUnitsInOneRow()
+    {
+        WaitForReady(ShopLocators.Catalog.FirstProductLink).Click();
+        var addButton = WaitForReady(ShopLocators.ProductDetails.AddToCart);
+        var productName = browser.FindElement(ShopLocators.ProductDetails.Title).Text;
+        addButton.Click();
+        WaitForReady(ShopLocators.Quantity.Increase).Click();
+        WaitForReady(ShopLocators.ProductDetails.ViewCart).Click();
+        AssertCartItems((productName, "2"));
+    }
+
+    [Fact]
+    public void AddFromSearchResults_KeepsTheProductAfterRefresh()
+    {
+        var productName = WaitForReady(ShopLocators.Catalog.ProductLinkAt(2)).Text;
+        WaitForReady(ShopLocators.Catalog.SearchInput).SendKeys(productName);
+        wait.Until(driver => driver.FindElement(ShopLocators.Catalog.FirstProductLink).Text == productName);
+        Assert.Equal(productName, AddFirstCatalogProduct());
+        OpenCart();
+        AssertCartItems((productName, "1"));
+        browser.Navigate().Refresh();
+        AssertCartItems((productName, "1"));
+    }
+
+    [Fact]
+    public void AddFromTwoCatalogPages_KeepsBothProductsInSeparateRows()
+    {
+        var firstProduct = AddFirstCatalogProduct();
+        WaitForReady(ShopLocators.Catalog.NextPage).Click();
+        WaitForReady(ShopLocators.Catalog.CurrentPage(2));
+        var secondProduct = AddFirstCatalogProduct();
+        Assert.NotEqual(firstProduct, secondProduct);
+        OpenCart();
+        AssertCartItems((firstProduct, "1"), (secondProduct, "1"));
+    }
+
+    [Fact]
+    public void AddThenRemoveLastUnit_ShowsAnEmptyCart()
+    {
+        var productName = AddFirstCatalogProduct();
+        OpenCart();
+        AssertCartItems((productName, "1"));
+        WaitForReady(ShopLocators.Quantity.Decrease).Click();
+        WaitForReady(ShopLocators.Cart.EmptyMessage);
+        Assert.Empty(browser.FindElements(ShopLocators.Cart.Rows));
+    }
+
+    public void Dispose()
+    {
+        ((IJavaScriptExecutor)browser).ExecuteScript("window.localStorage.clear(); window.sessionStorage.clear();");
+        browser.Manage().Cookies.DeleteAllCookies();
+    }
+
+    private IWebElement WaitForReady(By locator) => wait.Until(driver =>
+    {
+        var element = driver.FindElement(locator);
+        return element.Displayed && element.Enabled ? element : null;
+    })!;
+
+    private void OpenCart() => WaitForReady(ShopLocators.Cart.NavigationLink).Click();
+
+    private string AddFirstCatalogProduct()
+    {
         var product = wait.Until(driver =>
         {
-            foreach (var card in driver.FindElements(productCards))
+            foreach (var card in driver.FindElements(ShopLocators.Catalog.Cards))
             {
-                var addButton = card.FindElements(addButtonInCard)
+                var addButton = card.FindElements(ShopLocators.Catalog.AddInCard)
                     .FirstOrDefault(button => button.Displayed && button.Enabled);
 
                 if (addButton is not null)
                 {
-                    return new { Card = card, AddButton = addButton };
+                    return new { Name = card.FindElement(ShopLocators.Catalog.CardTitleLink).Text, AddButton = addButton };
                 }
             }
 
             return null;
         })!;
 
-        var productName = product.Card.FindElement(By.CssSelector("h2 a")).Text;
         product.AddButton.Click();
-        browser.FindElement(By.CssSelector("a[href='/cart']")).Click();
+        return product.Name;
+    }
 
-        var cartRows = By.CssSelector("[aria-label='Cart items'] tbody tr");
-        var rows = wait.Until(driver =>
+    private void AssertCartItems(params (string Name, string Quantity)[] expected)
+    {
+        var actual = wait.Until(driver =>
         {
-            var matchingRows = driver.FindElements(cartRows);
-            return matchingRows.Count > 0 ? matchingRows : null;
+            var rows = driver.FindElements(ShopLocators.Cart.Rows);
+            return rows.Count == 0 ? null : rows.Select(row => (
+                Name: row.FindElement(ShopLocators.Cart.ProductName).Text,
+                Quantity: row.FindElement(ShopLocators.Quantity.Value).Text)).ToArray();
         })!;
-        var cartRow = Assert.Single(rows);
-        Assert.Equal(productName, cartRow.FindElement(By.CssSelector("td:first-child p")).Text);
-        var quantity = cartRow.FindElement(By.CssSelector("td.cart-quantity .join > button:nth-of-type(2)"));
-        Assert.Equal("1", quantity.Text);
+
+        Assert.Equal(expected.OrderBy(item => item.Name, StringComparer.Ordinal),
+            actual.OrderBy(item => item.Name, StringComparer.Ordinal));
     }
 }
